@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="记录你的每日锻炼，坚持就是胜利！">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="锻炼日历">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>锻炼日历</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            padding: 20px;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .calendar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .month-nav {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .current-month {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background: #e9ecef;
+            padding: 1px;
+        }
+
+        .day-header {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .day-cell {
+            background: white;
+            min-height: 120px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            border: 2px solid transparent;
+            -webkit-tap-highlight-color: rgba(102, 126, 234, 0.2);
+            touch-action: manipulation;
+        }
+
+        .day-cell:hover,
+        .day-cell:active {
+            background: #f0f4ff;
+            border-color: #667eea;
+            transform: scale(1.02);
+            z-index: 1;
+        }
+
+        .day-cell.other-month {
+            background: #f8f9fa;
+            color: #adb5bd;
+        }
+
+        .day-cell.today {
+            background: #fff3cd;
+            border-color: #ffc107;
+            font-weight: bold;
+        }
+
+        .day-number {
+            font-size: 1.1em;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .exercise-list {
+            font-size: 0.75em;
+            color: #495057;
+        }
+
+        .exercise-item {
+            background: #667eea;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin: 2px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .exercise-name {
+            font-weight: 500;
+        }
+
+        .exercise-count {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .modal-header h2 {
+            color: #667eea;
+            font-size: 1.8em;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2em;
+            cursor: pointer;
+            color: #adb5bd;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #667eea;
+        }
+
+        .exercise-form {
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .add-exercise-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .add-exercise-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .exercises-list {
+            margin-top: 20px;
+        }
+
+        .exercises-list h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .exercise-entry {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .exercise-entry-info {
+            flex: 1;
+        }
+
+        .exercise-entry-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .exercise-entry-count {
+            color: #667eea;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #adb5bd;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .day-cell {
+                min-height: 80px;
+                padding: 5px;
+            }
+
+            .exercise-list {
+                font-size: 0.65em;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .current-month {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💪 锻炼日历</h1>
+            <p>记录你的每日锻炼，坚持就是胜利！</p>
+        </div>
+
+        <div class="calendar-controls">
+            <div class="month-nav">
+                <button class="btn" id="prevMonth">← 上月</button>
+                <div class="current-month" id="currentMonth"></div>
+                <button class="btn" id="nextMonth">下月 →</button>
+            </div>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <!-- 记录锻炼的模态框 -->
+    <div class="modal" id="exerciseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalDate"></h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+
+            <div class="exercise-form">
+                <div class="form-group">
+                    <label for="exerciseName">锻炼项目</label>
+                    <input type="text" id="exerciseName" placeholder="例如：俯卧撑、深蹲、跑步等">
+                </div>
+                <div class="form-group">
+                    <label for="exerciseCount">数量</label>
+                    <input type="number" id="exerciseCount" placeholder="例如：50" min="1">
+                </div>
+                <button class="add-exercise-btn" id="addExercise">添加锻炼</button>
+            </div>
+
+            <div class="exercises-list">
+                <h3>今日锻炼记录</h3>
+                <div id="exercisesList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let exerciseData = {};
+        let currentDate = new Date();
+        let selectedDate = null;
+
+        // 从localStorage加载数据
+        function loadData() {
+            const saved = localStorage.getItem('exerciseCalendar');
+            if (saved) {
+                exerciseData = JSON.parse(saved);
+            }
+        }
+
+        // 保存数据到localStorage
+        function saveData() {
+            localStorage.setItem('exerciseCalendar', JSON.stringify(exerciseData));
+        }
+
+        // 获取日期键（YYYY-MM-DD格式）
+        function getDateKey(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // 格式化日期显示
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            const weekday = weekdays[date.getDay()];
+            return `${year}年${month}月${day}日 星期${weekday}`;
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const calendarGrid = document.getElementById('calendarGrid');
+            const currentMonthEl = document.getElementById('currentMonth');
+            
+            // 清空日历
+            calendarGrid.innerHTML = '';
+
+            // 显示当前月份
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            currentMonthEl.textContent = `${year}年${month + 1}月`;
+
+            // 星期标题
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            weekdays.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                calendarGrid.appendChild(dayHeader);
+            });
+
+            // 获取月份的第一天和最后一天
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const firstDayWeek = firstDay.getDay();
+            const daysInMonth = lastDay.getDate();
+
+            // 添加上个月的日期
+            const prevMonthLastDay = new Date(year, month, 0).getDate();
+            for (let i = firstDayWeek - 1; i >= 0; i--) {
+                const day = prevMonthLastDay - i;
+                const date = new Date(year, month - 1, day);
+                createDayCell(date, true);
+            }
+
+            // 添加当月的日期
+            const today = new Date();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const isToday = date.toDateString() === today.toDateString();
+                createDayCell(date, false, isToday);
+            }
+
+            // 添加下个月的日期（填满6行）
+            const totalCells = calendarGrid.children.length - 7; // 减去星期标题
+            const remainingCells = 42 - totalCells; // 6行 x 7列 = 42
+            for (let day = 1; day <= remainingCells; day++) {
+                const date = new Date(year, month + 1, day);
+                createDayCell(date, true);
+            }
+        }
+
+        // 创建日期单元格
+        function createDayCell(date, isOtherMonth, isToday = false) {
+            const dayCell = document.createElement('div');
+            dayCell.className = 'day-cell';
+            if (isOtherMonth) {
+                dayCell.classList.add('other-month');
+            }
+            if (isToday) {
+                dayCell.classList.add('today');
+            }
+
+            const dayNumber = document.createElement('div');
+            dayNumber.className = 'day-number';
+            dayNumber.textContent = date.getDate();
+            dayCell.appendChild(dayNumber);
+
+            // 显示该日期的锻炼记录
+            const dateKey = getDateKey(date);
+            const exercises = exerciseData[dateKey] || [];
+            if (exercises.length > 0) {
+                const exerciseList = document.createElement('div');
+                exerciseList.className = 'exercise-list';
+                exercises.forEach(exercise => {
+                    const exerciseItem = document.createElement('div');
+                    exerciseItem.className = 'exercise-item';
+                    exerciseItem.innerHTML = `
+                        <span class="exercise-name">${exercise.name}</span>
+                        <span class="exercise-count">${exercise.count}</span>
+                    `;
+                    exerciseList.appendChild(exerciseItem);
+                });
+                dayCell.appendChild(exerciseList);
+            }
+
+            // 点击事件
+            dayCell.addEventListener('click', () => {
+                selectedDate = date;
+                openExerciseModal(date);
+            });
+
+            document.getElementById('calendarGrid').appendChild(dayCell);
+        }
+
+        // 打开记录锻炼的模态框
+        function openExerciseModal(date) {
+            const modal = document.getElementById('exerciseModal');
+            const modalDate = document.getElementById('modalDate');
+            modalDate.textContent = formatDate(date);
+            modal.classList.add('active');
+
+            // 加载该日期的锻炼记录
+            loadExercisesForDate(date);
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            const modal = document.getElementById('exerciseModal');
+            modal.classList.remove('active');
+            // 清空输入
+            document.getElementById('exerciseName').value = '';
+            document.getElementById('exerciseCount').value = '';
+        }
+
+        // 加载指定日期的锻炼记录
+        function loadExercisesForDate(date) {
+            const dateKey = getDateKey(date);
+            const exercises = exerciseData[dateKey] || [];
+            const exercisesList = document.getElementById('exercisesList');
+
+            if (exercises.length === 0) {
+                exercisesList.innerHTML = '<div class="empty-state">还没有记录，开始添加你的锻炼吧！</div>';
+            } else {
+                exercisesList.innerHTML = exercises.map((exercise, index) => `
+                    <div class="exercise-entry">
+                        <div class="exercise-entry-info">
+                            <div class="exercise-entry-name">${exercise.name}</div>
+                            <div class="exercise-entry-count">${exercise.count} 次</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteExercise(${index})">删除</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // 添加锻炼
+        function addExercise() {
+            const name = document.getElementById('exerciseName').value.trim();
+            const count = parseInt(document.getElementById('exerciseCount').value);
+
+            if (!name) {
+                alert('请输入锻炼项目名称！');
+                return;
+            }
+
+            if (!count || count < 1) {
+                alert('请输入有效的数量！');
+                return;
+            }
+
+            if (!selectedDate) return;
+
+            const dateKey = getDateKey(selectedDate);
+            if (!exerciseData[dateKey]) {
+                exerciseData[dateKey] = [];
+            }
+
+            exerciseData[dateKey].push({ name, count });
+            saveData();
+            
+            // 清空输入
+            document.getElementById('exerciseName').value = '';
+            document.getElementById('exerciseCount').value = '';
+
+            // 重新加载列表和日历
+            loadExercisesForDate(selectedDate);
+            renderCalendar();
+        }
+
+        // 删除锻炼
+        function deleteExercise(index) {
+            if (!selectedDate) return;
+
+            const dateKey = getDateKey(selectedDate);
+            if (exerciseData[dateKey]) {
+                exerciseData[dateKey].splice(index, 1);
+                if (exerciseData[dateKey].length === 0) {
+                    delete exerciseData[dateKey];
+                }
+                saveData();
+                loadExercisesForDate(selectedDate);
+                renderCalendar();
+            }
+        }
+
+        // 切换到上个月
+        function prevMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        }
+
+        // 切换到下个月
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        }
+
+        // 事件监听
+        document.getElementById('prevMonth').addEventListener('click', prevMonth);
+        document.getElementById('nextMonth').addEventListener('click', nextMonth);
+        document.getElementById('closeModal').addEventListener('click', closeModal);
+        document.getElementById('addExercise').addEventListener('click', addExercise);
+        document.getElementById('exerciseModal').addEventListener('click', (e) => {
+            if (e.target.id === 'exerciseModal') {
+                closeModal();
+            }
+        });
+
+        // 支持回车键添加
+        document.getElementById('exerciseCount').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addExercise();
+            }
+        });
+
+        // 初始化
+        loadData();
+        renderCalendar();
+
+        // PWA: 注册Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker 注册成功:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker 注册失败:', error);
+                    });
+            });
+        }
+
+        // 防止iOS Safari的橡皮筋效果
+        document.addEventListener('touchmove', function(e) {
+            if (e.target.closest('.modal-content')) {
+                return;
+            }
+            if (document.body.scrollTop === 0 && e.touches[0].clientY > e.touches[0].clientY) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // 优化移动端输入体验
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                setTimeout(() => {
+                    this.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 300);
+            });
+        });
+    </script>
+</body>
+</html>
